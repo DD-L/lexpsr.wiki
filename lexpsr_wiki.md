@@ -1,0 +1,135 @@
+Welcome to the lexpsr wiki!
+
+# lexpsr in cpp 使用手册
+## 概述
+### 简介
+
+`lexpsr in cpp` （简称 `lexpsr`）是由 `C++` 编写的，并以 C++ 语法为基础的 `DSL`(`Domain Specific Language`) ，可被用作解析“形式语言”的“**元语言**”，同时它也可以被看做一个小巧的 `C++ header-only` 的代码库，提供“丰富的”和“较好一致性的” `APIs`。
+
+在做语言解析工作时，它采用的是“递归下降分析法”，但是它又不局限于上下文无关语言的语法分析。
+
+事实上，虽然它很擅长“形式语言解析领域”， 但它的的能力并不局限于此，因为 `lexpsr` 是支持 “[lambda calculus](https://en.wikipedia.org/wiki/Lambda_calculus)”的元语言 ——遵循 "`everything is parser`"原则。支持变量和递归，以及复杂逻辑的编写，而且它的语言特性还在不断的演进当中。
+
+实现层面上， `lexpsr` 由两层组成：`lexpsr_core` 和 `lexpsr_shell`，后者是前者的封装和扩展。通常来说你不会直接与 `lexpsr_core` 打交道，`lexpsr_core` 仅实现了上下文无关文法的解析能力；`lexpsr` 的主要语言特性都是在 `lexpsr_shell` 层实现的。
+
+### Prerequisites
+
+*  C++ 最低标准要求： `C++17`
+*  支持的编译器：`g++`/`clang++`/`MSVC`。其中 `Visual Studio` 最低版本要求为   `Visual Studio 2019` 。
+
+## LANGUAGE FEATURES
+
+### `parser` 的声明
+
+1. 普通 `parser`
+
+   ```cpp
+   psr(parser_name); // 声明一个 Parser， 名称叫做 parser_name，且未绑定任何表达式
+   ```
+
+2. 预声明 `parser`
+
+   ```cpp
+   decl_psr(parser_name);  // 声明一个 Parser，名称叫做 parser_name，且未绑定任何表达式
+   ```
+
+   它通常会被用在“递归结构”、“递归函数”、“函数局部变量”等场景下。
+
+   严格来说，以下场景必须使用 `decl_psr`：
+
+    * 当你在一个表达式中使用一个尚未被绑定的 `parser`时候；
+    * 当你想对一个已经被绑定了的 `parser` 做出任何修改的时候。
+
+   如果你仍然搞不清楚是该使用 `psr(...)` 还是 `decl_psr(...)`，那么在忽略性能的情况下可以都使用 `decl_psr`。
+
+### `parser` 绑定
+
+一个 `parser` 在声明时，通常会直接绑定一个产生式，用符号 `=` 来完成绑定。比如，一个将 一个字符串类型的 `parser "abc"` 绑定到 `parser a` 上： 
+   ```cpp
+   psr(a) = "abc";
+   ```
+
+   或
+   ```cpp
+   decl_psr(a) = "abc";
+   ```
+
+### 产生式
+
+从“形式语言理论”上来说，`产生式` 是一个 `parser` 的正闭包，即 “ $expr = parser^+$ ” 。
+
+`parser` 通过各种组合（结构组合、函数组合等等）之后也是 `parser`，它构成一个 `parser` 的 `产生式`。
+
+未被绑定任何 `产生式` 的 `parser`，在识别过程中，程序会报告致命错误。
+
+### 字符串字面值 parser
+
+```
+psr(s1) = "abc"_psr;  // 字符串字面值 parser 一般写法
+psr(s2) = "abc";      // 字符串字面值 parser 简写
+```
+
+`parser s1` 与 `parser s2` 是等价的，都是“`终结符`”的一种，都能识别`"abc"` 这样的语言。当一个字符串字面值形式的 `parser` 不与其他 `parser` 组合在一起时，可以使用简写形式。
+
+### 序列结构
+
+序列结构表示 `parser` 按照书写顺序执行，当序列结构中任意一 `parser` 识别失败（失配或致命错误），那么整个序列结构都将失败（失配或致命错误）。
+
+比如：
+
+```cpp
+psr(s1) = "abc";
+psr(s2) = "def";
+psr(s3) = "ghi";
+psr(seq) = (s1, s2, s3); // 顺序结构
+```
+
+`s1`、`s2` 与 `s3` 组成一个顺序结构，用 `,` 连接。示例中 `parser seq` 可以识别这样的语言：`"abcdefghi"`。
+
+注意，由于 `C++` 语言的限制，`s1`、`s2`、`s3` 只能用符号连接，不能直接写成 `psr(seq) = s1 s2 s3`，这里在语言设计时，选用了 `,` 作为序列的连接符，但是由于在 C++ 语言中 `,` 的优先级最低，甚至比 `=` 还低，所以**序列结构一定要用一对`(``)`括起来**，以提高它的优先级。
+
+如果您嫌书写加括号太麻烦，也可以使用 `-` 来做序列连接符：`psr(seq) = s1 - s2 - s3;` 也是可以的，但建议一个项目中的书写风格尽量保持一致，不要混用 `,` 与 `-`。
+
+### 循环结构
+
+```cpp
+psr(a) = "a";
+psr(loop1) = a[{2, 40}]; // C++20 之下可以直接书写成 psr(loop1) = a[2, 40]; // 量词不必被一对 {} 扩起来
+```
+
+量词 `{2, 40}` 表示 `loop1` 循环 `parser a` 至少 `2` 次，最多 `40` 次，否则 `loop1` 识别失败（失配）。
+
+#### 循环量词
+
+“循环量词”是修饰循环体的循环次数的标记，即 `[..]` 里面的内容。语言内置了多个便捷量词：
+
+| 便捷量词示例 | 等价量词示例 |
+| --- | --- |
+| `a[at_least_1]` | `a[at_least(1)]` or `a[loop_cnt(1, ~uint64_t(0))]` or `a[{1, ~uint64_t(0)}]` | 
+| `a[at_most_1]`  | `a[at_most(1)]` or `a[loop_cnt(0, 1)]` or `a[{0, 1}]`  |
+| `a[at_least(n)]` n 为 >=0 的 C++ 整数变量 | `a[loop_cnt(n, ~uint64_t(0))]` or `a[{n, ~uint64_t(0)}]` |
+| `a[at_most(n)]` n 为 >=0 的 C++ 整数变量 |  `a[loop_cnt(0, n)]` or `a[{0, n}]` |
+
+
+
+
+### 分支结构
+#### 有序分支
+#### 字符集
+### 递归结构
+#### 递归下降分析法的局限性
+### 致命判断
+### 逻辑否
+### 自定义 parser 函数
+### lambda 函数
+#### 函数声明
+#### 函数应用
+#### 科里化
+### 递归函数
+### 整数与字符串
+
+
+
+## EXTRA
+### Newcomer Examples
+### Frequently Asked Questions
