@@ -24,20 +24,20 @@ Welcome to the lexpsr wiki!
 1. 普通 `parser`
 
    ```cpp
-   psr(parser_name); // 声明一个 Parser， 名称叫做 parser_name，且未绑定任何表达式
+   psr(parser_name); // 声明一个 Parser， 名称叫做 parser_name，且未绑定任何产生式
    ```
 
 2. 预声明 `parser`
 
    ```cpp
-   decl_psr(parser_name);  // 声明一个 Parser，名称叫做 parser_name，且未绑定任何表达式
+   decl_psr(parser_name);  // 声明一个 Parser，名称叫做 parser_name，且未绑定任何产生式
    ```
 
    它通常会被用在“递归结构”、“递归函数”、“函数局部变量”等场景下。
 
    严格来说，以下场景必须使用 `decl_psr`：
 
-    * 当你在一个表达式中使用一个尚未被绑定的 `parser`时候；
+    * 当你在一个产生式中使用一个尚未被绑定的 `parser` 时候；
     * 当你想对一个已经被绑定了的 `parser` 做出任何修改的时候。
 
    如果你仍然搞不清楚是该使用 `psr(...)` 还是 `decl_psr(...)`，那么在忽略性能的情况下可以都使用 `decl_psr`。
