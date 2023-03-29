@@ -64,7 +64,7 @@ Welcome to the lexpsr wiki!
 
 ### 字符串字面值 parser
 
-```
+```cpp
 psr(s1) = "abc"_psr;  // 字符串字面值 parser 一般写法
 psr(s2) = "abc";      // 字符串字面值 parser 简写
 ```
