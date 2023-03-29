@@ -44,7 +44,7 @@ Welcome to the lexpsr wiki!
 
 ### `parser` 绑定
 
-一个 `parser` 在声明时，通常会直接绑定一个产生式，用符号 `=` 来完成绑定。比如，一个将 一个字符串类型的 `parser "abc"` 绑定到 `parser a` 上： 
+一个 `parser` 在声明时，通常会直接绑定一个产生式，用符号 `=` 来完成绑定。比如，将一个字符串类型的 `parser "abc"` 绑定到 `parser a` 上： 
    ```cpp
    psr(a) = "abc";
    ```
