@@ -17,6 +17,61 @@ Welcome to the lexpsr wiki!
 *  C++ 最低标准要求： `C++17`
 *  支持的编译器：`g++`/`clang++`/`MSVC`。其中 `Visual Studio` 最低版本要求为   `Visual Studio 2019` 。
 
+## 源码快速上手示例
+
+```cpp
+#define LEXPSR_SHORT_KEYWORDS // 启用短关键字: psr & decl_psr
+#include "lexpsr.h"
+
+int foo() {
+    using namespace lexpsr_shell;
+
+    // 可以处理“非负整数加法表达式”的文法： 比如 1 + 200 = 201
+    // <lexpsr 文法定义开始>
+    decl_psr(num);
+    psr(expr) = (num, "+"_psr, num, "="_psr, num);
+    psr(num)  = (range('1', '9'), range('0', '9')[any_cnt]) | "0"_psr; // 等价的正则表达式： /[1-9][0-9]*|0/
+    // </lexpsr 文法定义结束>
+
+    // num 被识别成功后的回调动作
+    num <<= [](const ActionArgs& args) {
+        std::cout << args.m_action_material.m_token.to_std_string() << std::endl;
+        return true;
+    };
+
+    // 可以被识别的语言示例：
+    const std::string script = R"(
+
+         23423 + 1032 
+      = 24455
+
+    )";
+
+    // 识别参数
+    std::size_t offset = 0;
+    core::Context ctx;
+    std::string err;
+
+    // 设置白字符
+    ctx.SetWhiteSpaces(wss); // or `ctx.SetWhiteSpaces(Parser::EatWss);`
+
+    // 识别扫描脚本
+    core::ScanState ss = expr.ScanScript(script.data(), script.size(), offset, ctx, err);
+    if (ScanState::OK != ss || script.size() != offset) {
+        std::cerr << err << std::endl;                              // 错误信息
+        std::cerr << ctx.ErrorPrompts(offset, script) << std::endl; // 错误提示详情
+    }
+    else {
+        assert(ScanState::OK == ss && script.size() == offset);
+        auto res = InvokeActions(ctx, err);  // 触发被识别成功后的回调动作
+        if (!res.first) {
+            std::cerr << err << std::endl;
+        }
+    }
+}
+
+```
+
 ## LANGUAGE FEATURES
 
 ### `parser` 的声明
@@ -45,6 +100,7 @@ Welcome to the lexpsr wiki!
 ### `parser` 绑定
 
 一个 `parser` 在声明时，通常会直接绑定一个产生式，用符号 `=` 来完成绑定。比如，将一个字符串类型的 `parser "abc"` 绑定到 `parser a` 上： 
+
    ```cpp
    psr(a) = "abc";
    ```
@@ -56,7 +112,7 @@ Welcome to the lexpsr wiki!
 
 ### 产生式
 
-从“形式语言理论”上来说，`产生式` 是一个 `parser` 的正闭包，即 “ $expr = parser^+$ ” 。
+从“形式语言理论”角度来说，`产生式` 是一个 `parser` 的正闭包，即 “ $expr = parser^+$ ” 。
 
 `parser` 通过各种组合（结构组合、函数组合等等）之后也是 `parser`，它构成一个 `parser` 的 `产生式`。
 
@@ -105,10 +161,10 @@ psr(loop1) = a[{2, 40}]; // C++20 之下可以直接书写成 psr(loop1) = a[2, 
 
 | 便捷量词示例 | 等价量词示例 |
 | --- | --- |
-| `a[at_least_1]` | `a[at_least(1)]` or `a[loop_cnt(1, ~uint64_t(0))]` or `a[{1, ~uint64_t(0)}]` | 
-| `a[at_most_1]`  | `a[at_most(1)]` or `a[loop_cnt(0, 1)]` or `a[{0, 1}]`  |
-| `a[at_least(n)]` n 为 >=0 的 C++ 整数变量 | `a[loop_cnt(n, ~uint64_t(0))]` or `a[{n, ~uint64_t(0)}]` |
-| `a[at_most(n)]` n 为 >=0 的 C++ 整数变量 |  `a[loop_cnt(0, n)]` or `a[{0, n}]` |
+| `a[at_least_1]` | `a[at_least(1)]` <br/> 或 `a[loop_cnt(1, ~uint64_t(0))]` <br/> 或 `a[{1, ~uint64_t(0)}]` | 
+| `a[at_most_1]`  | `a[at_most(1)]` <br/> 或 `a[loop_cnt(0, 1)]` <br/> 或 `a[{0, 1}]`  |
+| `a[at_least(n)]` n 为大于等于 0 的 C++ 整数变量 | `a[loop_cnt(n, ~uint64_t(0))]` <br/> 或 `a[{n, ~uint64_t(0)}]` |
+| `a[at_most(n)]` n 为大于等于 0 的 C++ 整数变量 |  `a[loop_cnt(0, n)]` <br/> 或 `a[{0, n}]` |
 
 
 
@@ -127,6 +183,7 @@ psr(loop1) = a[{2, 40}]; // C++20 之下可以直接书写成 psr(loop1) = a[2, 
 #### 科里化
 ### 递归函数
 ### 整数与字符串
+### 正则表达式
 
 
 
