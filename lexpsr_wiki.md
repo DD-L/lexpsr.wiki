@@ -76,7 +76,7 @@ int foo() {
 
 ### 写在前面
 
-语言设计受到的制约：因为 `lexpsr in cpp` 是 C++ 层面上的 `DSL`，所以它的语法受到 [`C++ 操作符运算符重载（operator overloading）`](https://en.cppreference.com/w/cpp/language/operators) 和 [`C++ 操作符运算符优先级（operator precedence）`](https://en.cppreference.com/w/cpp/language/operator_precedence) 的限制约束。
+语言设计受到的制约：因为 `lexpsr in cpp` 是 C++ 层面上的 `DSL`，所以它的语法受到 [`C++ 操作符运算符重载规则（operator overloading）`](https://en.cppreference.com/w/cpp/language/operators) 和 [`C++ 操作符运算符优先级规则（operator precedence）`](https://en.cppreference.com/w/cpp/language/operator_precedence) 的限制约束。
 
 ### `parser` 的声明
 
