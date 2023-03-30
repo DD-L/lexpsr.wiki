@@ -29,7 +29,7 @@ int foo() {
     // 可以处理“非负整数加法表达式”的文法： 比如 1 + 200 = 201
     // <lexpsr 文法定义开始>
     decl_psr(num);
-    psr(expr) = (num, "+"_psr, num, "="_psr, num);
+    psr(expr) = (num, "+"_psr, num, "="_psr, num);                     // 伪代码： psr expr = num "+" num "=" num;
     psr(num)  = (range('1', '9'), range('0', '9')[any_cnt]) | "0"_psr; // 等价的正则表达式： /[1-9][0-9]*|0/
     // </lexpsr 文法定义结束>
 
