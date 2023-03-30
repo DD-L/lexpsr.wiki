@@ -170,6 +170,23 @@ psr(loop1) = a[{2, 40}]; // C++20 之下可以直接书写成 psr(loop1) = a[2, 
 | `a[at_least(n)]` n 为大于等于 0 的 C++ 整数变量 | `a[loop_cnt(n, ~uint64_t(0))]` <br/> 或 `a[{n, ~uint64_t(0)}]` <br/>或 C++20 :  `a[n, ~uint64_t(0)]` |
 | `a[at_most(n)]` n 为大于等于 0 的 C++ 整数变量 |  `a[loop_cnt(0, n)]` <br/> 或 `a[{0, n}]` <br/>或 C++20 : `a[0, n]` |
 
+
+#### 循环的局限性
+
+```cpp
+psr(x) = ("a"_psr[at_most_1], "b"_psr, "c"_psr);            // 伪代码：psr x = a? b c;
+psr(y) = ("a"_psr | epsilon, "b"_psr, "c"_psr);             // 伪代码：psr y = (a | '') b c; 
+psr(z) = ("a"_psr, "b"_psr, "c"_psr) | ("b"_psr, "c"_psr);  // 伪代码：psr z = (a b c) | (b c);
+```
+
+`parser` `x` `y` `z` 三者的是什么关系呢？
+
+1. `x` 等价于 `y`
+2. `x` 与 `y` 都不等价于 `z`;
+
+原因是：_待补充~~~~~~~~~~~~~~~~_
+
+
 ### 分支结构
 #### 有序分支
 
