@@ -269,7 +269,9 @@ psr(branch1) = "ab"_psr | "abc"_psr;
 
 ### parser 的识别回调
 
-可以将一个签名为 "`bool(const ActionArgs&)`" 的可调用物（函数、C++ 仿函数、lambda、C++ 函数包装器等），设置给任意一个 `parser` 实例，被设置识别回调的 `parser` 仍然是一个 `parser`。
+
+* 可以将一个签名为 "`bool(const ActionArgs&)`" 的可调用物（函数、C++ 仿函数、lambda、C++ 函数包装器等），设置给任意一个 `parser` 实例
+* 被设置识别回调的 `parser` 仍然是一个 `parser`。
 
 可调用物的返回值为 `bool`：`true` 表示成功，继续执行下一个识别回调；`false` 表示失败，立刻停止执行后续识别回调，并返回。
 
