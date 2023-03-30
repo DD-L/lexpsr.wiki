@@ -74,6 +74,10 @@ int foo() {
 
 ## LANGUAGE FEATURES
 
+### 写在前面
+
+语言设计受到的制约：因为 `lexpsr in cpp` 是 C++ 层面上的 `DSL`，所以它的语法受到 [`C++ 操作符重载（operator overloading）`](https://en.cppreference.com/w/cpp/language/operators) 和 [`C++ 操作符和运算符优先级（operator precedence）`](https://en.cppreference.com/w/cpp/language/operator_precedence) 的限制约束。
+
 ### `parser` 的声明
 
 1. 普通 `parser`
@@ -161,10 +165,10 @@ psr(loop1) = a[{2, 40}]; // C++20 之下可以直接书写成 psr(loop1) = a[2, 
 
 | 便捷量词示例 | 等价量词示例 |
 | --- | --- |
-| `a[at_least_1]` | `a[at_least(1)]` <br/> 或 `a[loop_cnt(1, ~uint64_t(0))]` <br/> 或 `a[{1, ~uint64_t(0)}]` | 
-| `a[at_most_1]`  | `a[at_most(1)]` <br/> 或 `a[loop_cnt(0, 1)]` <br/> 或 `a[{0, 1}]`  |
-| `a[at_least(n)]` n 为大于等于 0 的 C++ 整数变量 | `a[loop_cnt(n, ~uint64_t(0))]` <br/> 或 `a[{n, ~uint64_t(0)}]` |
-| `a[at_most(n)]` n 为大于等于 0 的 C++ 整数变量 |  `a[loop_cnt(0, n)]` <br/> 或 `a[{0, n}]` |
+| `a[at_least_1]` | `a[at_least(1)]` <br/> 或 `a[loop_cnt(1, ~uint64_t(0))]` <br/> 或 `a[{1, ~uint64_t(0)}]` <br/> 或 C++20 : `a[1, ~uint64_t(0)]`  | 
+| `a[at_most_1]`  | `a[at_most(1)]` <br/> 或 `a[loop_cnt(0, 1)]` <br/> 或 `a[{0, 1}]` <br/>或 C++20 : `a[0, 1]` |
+| `a[at_least(n)]` n 为大于等于 0 的 C++ 整数变量 | `a[loop_cnt(n, ~uint64_t(0))]` <br/> 或 `a[{n, ~uint64_t(0)}]` <br/>或 C++20 :  `a[n, ~uint64_t(0)]` |
+| `a[at_most(n)]` n 为大于等于 0 的 C++ 整数变量 |  `a[loop_cnt(0, n)]` <br/> 或 `a[{0, n}]` <br/>或 C++20 : `a[0, n]` |
 
 ### 分支结构
 #### 有序分支
@@ -216,7 +220,7 @@ psr(branch1) = "ab"_psr | "abc"_psr;
    psr(eps) = set("");    // 可识别语言等价于 epsilon ： 空字符
    ```
 
-3. 连用 `set()` 与 `range()`
+3. `set` 与 `range` 连用
    
    ```cpp
    psr(charset0) = set("wsx")('0', '9')('\x00', '\x0a'); // 可识别语言等价于正则表达式： /[wsx0-9\x00-\x0a]/
