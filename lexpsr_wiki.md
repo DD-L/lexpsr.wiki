@@ -154,7 +154,7 @@ psr(seq) = (s1, s2, s3); // 顺序结构
 
 ```cpp
 psr(a) = "a";
-psr(loop1) = a[{2, 40}]; // C++20 之下可以直接书写成 psr(loop1) = a[2, 40]; // 量词不必被一对 {} 扩起来
+psr(loop1) = a[{2, 40}]; // C++23 之下可以直接书写成 psr(loop1) = a[2, 40]; // 量词不必被一对 {} 扩起来
 ```
 
 量词 `{2, 40}` 表示 `loop1` 是由 `parser a` 循环至少 `2` 次，最多 `40` 次构成的，如果循环条件不满足，则 `loop1` 识别失败（失配）。
@@ -165,10 +165,10 @@ psr(loop1) = a[{2, 40}]; // C++20 之下可以直接书写成 psr(loop1) = a[2, 
 
 | 便捷量词示例 | 等价量词示例 |
 | --- | --- |
-| `a[at_least_1]` | `a[at_least(1)]` <br/> 或 `a[loop_cnt(1, ~uint64_t(0))]` <br/> 或 `a[{1, ~uint64_t(0)}]` <br/> 或 C++20 : `a[1, ~uint64_t(0)]`  | 
-| `a[at_most_1]`  | `a[at_most(1)]` <br/> 或 `a[loop_cnt(0, 1)]` <br/> 或 `a[{0, 1}]` <br/>或 C++20 : `a[0, 1]` |
-| `a[at_least(n)]` n 为大于等于 0 的 C++ 整数变量 | `a[loop_cnt(n, ~uint64_t(0))]` <br/> 或 `a[{n, ~uint64_t(0)}]` <br/>或 C++20 :  `a[n, ~uint64_t(0)]` |
-| `a[at_most(n)]` n 为大于等于 0 的 C++ 整数变量 |  `a[loop_cnt(0, n)]` <br/> 或 `a[{0, n}]` <br/>或 C++20 : `a[0, n]` |
+| `a[at_least_1]` | `a[at_least(1)]` <br/> 或 `a[loop_cnt(1, ~uint64_t(0))]` <br/> 或 `a[{1, ~uint64_t(0)}]` <br/> 或 C++23 : `a[1, ~uint64_t(0)]`  | 
+| `a[at_most_1]`  | `a[at_most(1)]` <br/> 或 `a[loop_cnt(0, 1)]` <br/> 或 `a[{0, 1}]` <br/>或 C++23 : `a[0, 1]` |
+| `a[at_least(n)]` n 为大于等于 0 的 C++ 整数变量 | `a[loop_cnt(n, ~uint64_t(0))]` <br/> 或 `a[{n, ~uint64_t(0)}]` <br/>或 C++23 :  `a[n, ~uint64_t(0)]` |
+| `a[at_most(n)]` n 为大于等于 0 的 C++ 整数变量 |  `a[loop_cnt(0, n)]` <br/> 或 `a[{0, n}]` <br/>或 C++23 : `a[0, n]` |
 
 
 #### 循环的局限性
