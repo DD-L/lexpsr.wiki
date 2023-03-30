@@ -76,7 +76,7 @@ int foo() {
 
 ### 写在前面
 
-语言设计受到的制约：因为 `lexpsr in cpp` 是 C++ 层面上的 `DSL`，所以它的语法受到 [`C++ 操作符重载（operator overloading）`](https://en.cppreference.com/w/cpp/language/operators) 和 [`C++ 操作符和运算符优先级（operator precedence）`](https://en.cppreference.com/w/cpp/language/operator_precedence) 的限制约束。
+语言设计受到的制约：因为 `lexpsr in cpp` 是 C++ 层面上的 `DSL`，所以它的语法受到 [`C++ 操作符运算符重载（operator overloading）`](https://en.cppreference.com/w/cpp/language/operators) 和 [`C++ 操作符运算符优先级（operator precedence）`](https://en.cppreference.com/w/cpp/language/operator_precedence) 的限制约束。
 
 ### `parser` 的声明
 
@@ -251,6 +251,31 @@ psr(branch1) = "ab"_psr | "abc"_psr;
    `parser charset1` 等价的正则表达式为 `/[^abcdefghijklmnopqrstuvwxyz]|[0-9a-b]/`，也等价于 `/[^c-z]/`。
 
 ### parser 的识别回调
+
+可以将一个签名为 "`bool(const ActionArgs&)`" 的可调用物（函数、C++ 仿函数、lambda、C++ 函数包装器等），设置给任意一个 `parser` 实例，被设置识别回调的 `parser` 仍然是一个 `parser`。
+
+可调用物的返回值为 `bool`：`true` 表示成功，继续执行下一个识别回调；`false` 表示失败，立刻停止执行后续识别回调，并返回。
+
+```cpp
+psr(abc0) = "abc"      <<= [](const ActionArgs&) { return true; };
+decl_psr(abc1) = "abc" <<= [](const ActionArgs&) { return true; };
+
+abc1 <<= [](const ActionArgs&) { return true; };
+
+psr(xyz) = "xyz" 
+    <<= [](const ActionArgs&) { return true; }
+    <<= [](const ActionArgs&) { return true; };
+```
+
+`struct ActionArgs` 的定义如下：
+```cpp
+struct ActionArgs {
+    const ActionMaterial& m_action_material;  // 识别节点产生的数据，主要是 token 信息。
+    Context&              m_contex;           // 识别上下文
+    std::string&          m_error_message;    // 当需要让识别回调返回 false 时，传出的错误信息。
+};
+```
+
 ### 递归结构
 #### 递归下降分析法的局限性
 ### 致命判断
