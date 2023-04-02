@@ -29,8 +29,8 @@ int foo() {
     // 可以处理“非负整数加法表达式”的文法： 比如 1 + 200 = 201
     // <lexpsr 文法定义开始>
     decl_psr(num);
-    psr(expr) = (num, "+"_psr, num, "="_psr, num);                     // 伪代码： psr expr = num "+" num "=" num;
-    psr(num)  = (range('1', '9'), range('0', '9')[any_cnt]) | "0"_psr; // 等价的正则表达式： /[1-9][0-9]*|0/
+    psr(expr) = (num, "+", num, "=", num);                         // 伪代码： psr expr = num "+" num "=" num;
+    psr(num)  = (range('1', '9'), range('0', '9')[any_cnt]) | "0"; // 等价的正则表达式： /[1-9][0-9]*|0/
     // </lexpsr 文法定义结束>
 
     // num 被识别成功后的回调动作
@@ -129,7 +129,18 @@ psr(s1) = "abc"_psr;  // 字符串字面值 parser 一般写法
 psr(s2) = "abc";      // 字符串字面值 parser 简写
 ```
 
-`parser s1` 与 `parser s2` 是等价的，都是“`终结符`”的一种，都能识别`"abc"` 这样的语言。当一个字符串字面值形式的 `parser` 不与其他 `parser` 组合在一起时，可以使用简写形式。
+`parser s1` 与 `parser s2` 是等价的，都是“`终结符`”的一种，都能识别`"abc"` 这样的语言。
+
+大部分情况下 “字符串字面值 `parser`” 可以不用添加 `_psr` 后缀：`lexpsr` 没有歧义的能推导出该字面值是 `parser` 的情况下都可以不用添加 `_psr` 后缀。
+
+必须要添加 `_psr` 的情况（C++ 语法的限制），即从书写的上下文中，字面值无法被推导出 `parser` 的情况举例：
+
+* 全是由字符串字面值组成的`分支`或`序列`： ~`"abc" | "def" | "xyz"`~ 或 ~`("abc", "def", "xyz")`~ 是错误的，`分支`和`序列`在构建时，运算符两边至少有一个字面值能被推导出 `parser` 才可以。可以写成 `"abc"_psr | "def" | "xyz"` 或 `("abc", "def"_psr, "xyz")` 等形式都是可以的。由于 `|` 与 `,`(或`'-'`) 都是“左结合”的运算符，所以只在 `"xyz"` 上加 `_psr` 是不行的： ~`"abc" | "def" | "xyz"_psr`~ 是错误的。
+* 字符串字面值 `parser` 的 `循环`： `psr(a) = "a"[{3, 4}];` 是错误的，必须写成 `psr(a) = "a"_psr[{3, 4}];`
+* 函数或函数类似物的返回值类型自动推导：`[]() { return "a"; }` 返回值是返回的字符串类型，`[]() { return "a"_psr; }` 返回值类型才是 `parser`。  
+
+
+**_如果你分不清什么时候必须要加 `_psr` 后缀，什么时候可以不加 `_psr` 后缀，那么统一对字符串字面值都加后缀 `_psr` 就准保正确。_**
 
 ### 序列结构
 
@@ -174,9 +185,9 @@ psr(loop1) = a[{2, 40}]; // C++23 之下可以直接书写成 psr(loop1) = a[2, 
 #### 循环的局限性
 
 ```cpp
-psr(x) = ("a"_psr[at_most_1], "b"_psr, "c"_psr);            // 伪代码：psr x = a? b c;
-psr(y) = ("a"_psr | epsilon, "b"_psr, "c"_psr);             // 伪代码：psr y = (a | '') b c; 
-psr(z) = ("a"_psr, "b"_psr, "c"_psr) | ("b"_psr, "c"_psr);  // 伪代码：psr z = (a b c) | (b c);
+psr(x) = ("a"_psr[at_most_1], "b", "c");        // 伪代码：psr x = a? b c;
+psr(y) = ("a" | epsilon, "b", "c");             // 伪代码：psr y = (a | '') b c; 
+psr(z) = ("a"_psr, "b", "c") | ("b"_psr, "c");  // 伪代码：psr z = (a b c) | (b c);
 ```
 
 `parser` `x` `y` `z` 三者的是什么关系呢？
@@ -207,7 +218,7 @@ psr(branch0) = a | b | c;
 比如：
 
 ```cpp
-psr(branch1) = "ab"_psr | "abc"_psr;
+psr(branch1) = "ab"_psr | "abc";
 ```
 
 `parser branch1` 可接受的语言为： { `"ab"` }，并能识别 `"abc"`。
