@@ -227,7 +227,7 @@ psr(branch1) = "ab"_psr | "abc";
 
 #### 字符集
 
-字符集也属于分支范畴，一个字符集最多只能识别 1 个 `8 bit` 的字符，其可识别的值域为 `['\x00'-'\xff'] 或 epsilon`，所以字符集也属于`终结符`。_这里的 `epsilon` 就是 `ϵ`，形式语言理论中表示“空字符”_。
+字符集也属于分支范畴，一个字符集最多只能识别 1 个 `8 bit` 的字符，其可识别的值域为 `['\x00'-'\xff'] 或 epsilon`，所以字符集也属于`终结符`。_这里的 `epsilon` 就是 `ε`，形式语言理论中表示“空字符”（或叫“空串”）_。
 
 ##### 正字符集
 构建一个正字符集有以下几种方式：
@@ -238,7 +238,7 @@ psr(branch1) = "ab"_psr | "abc";
    psr(a_to_z)  = range('a', 'z');                       // 可识别语言等价于正则表达式：/[a-z]/
    psr(alpha)   = range('a', 'z')('A', 'Z');             // 可识别语言等价于正则表达式：/[a-zA-Z]/
    psr(alnum)   = range('a', 'z')('A', 'Z')('0', '9');   // 可识别语言等价于正则表达式：/[a-zA-Z0-9]/
-   psr(anyChar) = range('\x00', '\xff');                // 可识别语言等价于正则表达式：/[\x00-\xff]/
+   psr(anyChar) = range('\x00', '\xff');                 // 可识别语言等价于正则表达式：/[\x00-\xff]/
    ```
 
 2. `set(...)` 函数
@@ -307,18 +307,274 @@ struct ActionArgs {
 ```
 
 ### 递归结构
-#### 递归下降分析法的局限性
-### 致命判断
+
+由于递归结构自身的特性，构成递归的 `parser` 必须使用 `decl_psr(...)` 关键字进行声明实例。
+
+```cpp
+decl_psr(rec_psr0) = ("abc", rec_psr0.weak()) | "xyz";
+```
+
+示例中的 `parser rec_psr0` 能接受的语言为：`{ "abcxyz", "abcabcxyz", "abcabcabcxyz", ... }`。
+
+书写递归结构时，须注意以下三点：
+* 注意递归的结束条件，否则会死循环或运行期爆栈；
+* 递归 `parser` 必须用 `decl_psr(...)` 关键字进行声明实例；
+* 由于 `lexpsr in cpp` 的 `decl_psr(...)` 是使用 `C++` 的 `共享指针`（`std::shared_ptr<Parser>`） 实现的，其引用计数的底层机制，会导致循环引用风险。所以在示例中，`rec_psr0` 对自身的引用，须使用 `.weak()` 函数传递自身的弱引用，才能保证它不会内存泄漏。
+
+关于 `.weak()` 的使用技巧：写完文法之后，如果担心遗忘`.weak()`，可以用 `valgrind` 或 `sannitizer` 跑以下程序，如果报告内存泄漏，则对由`decl_psr(...)` 关键字进行声明的 `parser` 实例添加 `.weak()` 即可。
+
+#### `左递归` 和 `右递归`
+
+递归结构中的递归构型：`左递归` 和 `右递归`（包括 `最右递归`）。
+
+`左递归`和`右递归`是指在产生式中，如果一个非终结符的某个产生式的第一个符号是它本身，那么这个产生式就是左递归的。如果一个非终结符的某个产生式的第一个符号不是它本身，那么这个产生式就是右递归的。 
+
+举个例子，对于下面这个文法： 
+
+```
+A -> Aα | β
+```
+
+如果 `α` 以 `A` 开头，那么这个文法就是左递归的。如果 `α` 不以 `A` 开头，那么这个文法就是右递归的。
+
+##### 最右递归
+
+下面的 `parser rec_psr0` 示例就属于 “`最右递归`” 构型，所有的“`最右递归`”都可以转换为循环的形式：
+
+```cpp
+decl_psr(rec_psr0) = ("abc", rec_psr0.weak()) | "xyz";
+psr(loop_psr0)     = "abc"_psr[at_least_1] | "xyz";
+```
+
+`rec_psr0` 与 `loop_psr0` 是两个等价的 `parser` 实例，它们接受的语言相同。
+
+##### 右递归
+
+```cpp
+decl_psr(rec_psr1) = ("a", rec_psr1.weak(), "b") | "c";
+```
+
+它能接受的语言为 ： `{ "abc", "aabbc", "aaabbbc", "aaaabbbbc", ... }`。
+
+##### 左递归
+
+下面文法属于 `左递归` 构型：
+
+```cpp
+decl_psr(rec_psr2) = (rec_psr2.weak(), "abc") | "xyz";
+```
+
+**注意：`左递归` 会造成无限循环问题**
+
+##### 语法分析算法介绍
+
+> “`递归下降分析法`” 是一种自顶向下的语法分析方法，它是通过递归调用函数来实现的。在递归下降分析法中，每个非终结符都对应一个函数，该函数的主体部分就是该非终结符的产生式右部。当分析器遇到一个非终结符时，它会调用该非终结符对应的函数，然后递归地调用该函数中的其他非终结符，直到所有的非终结符都被处理完毕。
+
+语法分析算法除了 `lexpsr` 采用的“递归下降分析法”，还有：
+
+> “自顶向下的预测分析法”（Top-down predictive parsing）：该方法根据产生式的右部首符号集合构造预测分析表，然后从输入串的左端开始，依次进行推导和匹配操作，直到推出整个句子或者无法匹配。
+
+> “自底向上的移进-归约分析法”（Shift-reduce parsing）：该方法从输入串的左端开始，通过移进动作将输入符号压入栈中，然后不断尝试进行归约操作，直到将整个句子规约为起始符号。
+
+> “LR(k)分析法”：该方法是自底向上的一种分析方法，它使用一个由状态、符号和动作组成的LR分析表来分析输入串，并且允许最大向前看k个输入符号。在这种方法中，文法必须满足SLR、LR(1)等性质。
+
+> “LL(k)分析法”：该方法是自顶向下的一种分析方法，它使用一个由状态、符号和动作组成的LL分析表来分析输入串，并且允许最大向前看k个输入符号。在这种方法中，文法必须满足LL(1)等性质。
+
+> 等等
+
+左递归的无限循环问题不仅仅出现在“递归下降分析法”中，也可能出现在其他语法分析算法中。例如，对于LR(k)语法分析器，如果存在左递归，则可能会导致LR项集无限增长，进而导致算法无法终止。
+
+因此，在设计语法规则时需要尽可能避免使用`左递归`，或者进行`左递归消除`以避免出现无限循环的问题。
+
+##### 左递归消除
+
+左递归会导致递归下降分析法进入死循环，因此需要消除。
+
+左递归有两种情况：“`直接左递归`”和“`间接左递归`”。
+
+* “直接左递归”是指文法中存在一个非终结符A，使得A可以推出一个以A开头的产生式，并且这个产生式的第二个符号是该非终结符的某个后继符号。
+* “间接左递归”是指文法中存在两个非终结符A和B，使得A可以推出一个以B开头的产生式，而B又可以推出一个以A开头的产生式。
+
+消除直接左递归的方法是将文法中所有以 A 开头的产生式改写成以其他非终结符开头的产生式，而消除间接左递归的方法是先将文法中所有间接左递归转化为直接左递归，再消除直接左递归。
+
+1. 直接左递归消除
+
+   假设有一个文法：`A -> Aa | b`，其中 A 是非终结符，a 和 b 是终结符。
+
+   这个文法中存在左递归，因为 A 可以推出一个以 A 开头的产生式 `Aa` 。
+
+   为了消除左递归，我们可以将这个文法改写成：`A -> bA’，A’ -> aA’ | ε`。这样就消除了左递归。
+
+   即
+
+   ```cpp
+   decl_psr(rec_psr2) = (rec_psr2.weak(), "abc") | "xyz";
+   ```
+
+   `rec_psr2` 消除左递归后为：
+
+   ```cpp
+   decl_psr(rec_aux);
+   psr(rec_psr2) = ("xyz", rec_aux);
+   rec_aux       = ("abc", rec_aux.weak()) | epsilon;
+   ```
+
+2. 间接接左递归消除
+
+   假设有一个文法：`A -> Bb | c，B -> Ad | ε`，其中 A 和  B是非终结符，b 和 c 是终结符。这个文法中存在间接左递归，因为A可以推出一个以 B 开头的产生式 Bb，而 B 又可以推出一个以 A 开头的产生式 Ad。
+
+   为了消除间接左递归，我们可以先将文法中所有间接左递归转化为直接左递归，即将 `B -> Ad` 改写成 `B -> cAd`。然后再消除直接左递归，得到如下文法：`A -> cA'，A' -> bA' | ε，B -> cA'`。
+
+   即
+
+   ```cpp
+   decl_psr(rec_psr4);
+   decl_psr(rec_psr3) = (rec_psr4.weak(), "b") | "c";     // A
+   rec_psr4           = (rec_psr3.weak(), "d") | epsilon; // B
+   ```
+
+   `rec_psr3` 和 `rec_psr4` 消除左递归后为：
+
+   ```cpp
+   decl_psr(rec_aux);
+   decl_psr(rec_psr3) = ("c", rec_aux);                    // A
+   rec_aux            = ("b", rec_aux.weak()) | epsilon;
+   psr(rec_psr4)      = ("c", rec_aux);                    // B
+   ```
+
+### 致命条件判断
+
+`fatal_if(cond_parser, fatal_message)` 函数可以构建一个“致命条件判断” `parser` 实例。
+
+```cpp
+psr(p) = ("abc", fatal_if("xyz", "fatal message ....."));
+```
+
+在 `parser p` 的识别过程中，"abc" 被识别成功之后，接着跟着 "xyz", 则会报告 `"fatal message ....."` 致命错误信息，并停止分析。
+
+**注意： `fatal_if(cond_parser, "fatal_message")` 不会消耗字符，无论 `cond_parser` 是否识别成功。**
+
+无条件致命错误可以用： `fatal_if(epsilon, "msg")` 来表达，比如：
+
+```cpp
+psr(hex) = ("0x", range('0', '9')('a', 'f')('A', 'F')[{2, 2}] |  fatal_if(epsilon, "Illegal hexadecimal numbers"));
+```
+
+可以在文法层面保证引导词 “`0x`” 后面必须紧跟 `/[0-9a-fA-F]{2}/`，否则就报告致命错误。
+
 ### 逻辑否
+
+`next_not(parser)` 函数是参数 `parser` 的否定，即当参数 `parser` 识别成功，`next_not(parser)` 将会失配；当参数 `parser` 失配，`next_not(parser)` 会识别成功；当参数 `parser` 识别遇到致命错误， `next_not(parser)` 也将会是致命错误。即它满足以下`三值布尔`逻辑关系：
+
+```
+not True = False;
+not False = True;
+not Fatal = Fatal;
+```
+
+比如
+
+```cpp
+psr(a) = ("abc", next_not("xyz"));
+```
+
+表示 "abc" 后面不能是 "xyz"，否则失配。
+
+`next_not()` 函数不消耗任何字符。 
+
+
 ### 自定义 parser 函数
+
+比如：
+
+```cpp
+psr(eat_space) = $([](const ScanArgs& args) -> ScanState {
+   if (args.m_offset < args.m_length && (std::isspace((uint8_t)args.m_script[args.m_offset]))) {
+       ++offset;
+       return ScanState::OK;
+   }
+   return ScanState::Dismatch;
+});
+```
+
+`struct ScanArgs` 定义如下： 
+
+```cpp
+    struct ScanArgs {
+        const char*  m_script = nullptr;   // 输入的语言
+        std::size_t  m_length = 0;         // m_script 的有效长度
+        std::size_t& m_offset;             // 当前识别到的位置
+        Context&     m_contex;             // 识别上下文
+        std::string& m_error_message;      // 识别错误时，需要传出的错误信息
+    };
+```
+
+`enum ScanState 的定义如下：`
+
+```cpp
+    enum class ScanState { 
+         OK = 0,   // 识别成功
+         Dismatch, // 失配
+         Fatal     // 致命错误
+    }; 
+```
+
+你可以用 `C++` 语言实现任意的 “自定义 parser 示例” 函数。这种接口类似于在 `lexpsr` 里面打了一个洞，允许你用 `C++` 的方式做识别。
+
+_**不要滥用 “`自定义 parser 函数`”，推荐只在对性能敏感的地方使用它**_。 因为它的抽象层次较低，大面积使用它可能会带来各种潜在的风险。
+
 ### lambda 函数
+
+`lexpsr` 是一个支持 `[lambda calculus](https://en.wikipedia.org/wiki/Lambda_calculus)` 的语言。
+
 #### 函数声明
+
+```cpp
+psr(l0) = $curry([]() {
+   return ("abc"_psr, "xyz");
+});
+
+psr(l1) = $curry([](Parser arg) {
+   return (arg, "xyz");
+});
+
+psr(l2) = $curry([](Parser arg0, Parser arg1) {
+   return (arg1, "xyz", arg1);
+});
+
+psr(l3) = $curry([](Parser arg0, Parser arg1, const Parser& arg2) {
+   return (arg1, "xyz", arg1 | arg2);
+});
+```
+
+`parser` 实例 `l0`、`l1`、`l2` 和 `l3` 都是函数类型的 `parser`。
+
+`$curry()`是一个高阶函数，它可以接受任意参数个数的函数（或 lambda）。示例中函数（或 lambda）它分别接受 0 个参数、1 个参数、2 个参数 和 3 个参数，为了遵循 `everything is parser` 原则，函数的参数类型和返回值类型必须是 `Parser` 或 `const Parser&`。
+
 #### 函数应用
+
+函数应用的求值策略有两种：“立刻求值” 和 “延迟求值”，可以根据不同的场景使用相应的方式。
+
+##### 立刻求值：`parser.apply(...)` 函数
+
+```cpp
+```
+
+##### 延迟求值：`parser.with_args(...)` 函数
+
+```cpp
+```
+
 #### 科里化
+
+`lexpsr` 的函数构建过程是柯里化的，同时也可以这样使用柯里化技巧：
+
+```cpp
+```
+
 ### 递归函数
 ### 整数与字符串
 ### 正则表达式
-
 
 
 ## EXTRA
