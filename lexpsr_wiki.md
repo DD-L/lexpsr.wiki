@@ -679,7 +679,7 @@ decl_psr(rec_fn1) = $curry([&rec_fn1]() {  // 慎用这种捕获器，除非你�
 * `nop` 等价于 `epsilon`；
 * `ignore_utf8bom` 忽略 UFT8 的 `BOM` 头，见其实现；
 * `parser1.slice_as_str_psr(parser2)` 是将 `parser1` 识别成功时所吃掉的 `token` 切片作为一个 `string parser` 给 `parser2`。
-* 栈变量用关键字 `decl_psr` 进行声明并不是必须的，这要看实际应用场景，这里刚好符合 `node_name` 在被 `head` 绑定时，它自身还没有完成绑定（直到`head`识别成功后它才又被赋值），所以这里必须使用 `decl_psr`。
+* 栈变量用关键字 `decl_psr` 进行声明并不是必须的，这要看实际应用场景，这里刚好符合 `node_name` 在被 `head` 绑定时，它自身还没有完成绑定的情况（直到`head`识别成功后它才又被赋值），所以这里必须使用 `decl_psr`。
 
 `parser root` 能接受这样的语言样本：
 
