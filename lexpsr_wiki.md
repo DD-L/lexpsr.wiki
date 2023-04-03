@@ -747,7 +747,7 @@ The start and end of an xml node do not match.
 
 * `parser1.with_slice_callback(cb)` 函数的含义是 `parser1` 在识别成功后，会调用 `cb` 回调函数。 
 
-### 字符串与整数 parser
+### 字符串变量 parser 与整数变量 parser
 
 1. 字符串变量 parser
 
