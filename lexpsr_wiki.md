@@ -753,15 +753,15 @@ The start and end of an xml node do not match.
 
    `.slice_as_int_psr(parser2, transducer)` 还有可以接受第二个参数 `transducer`，它的默认值是什么都不做，只将 `parser1` 识别成功后的 `token` 切片，原原本本的传递给 `parser2`，你还可以自定义 `transducer` 的行为，比如将切片先完成 `base64` 解编码这样的任务后再传递给 `parser2`。只要 `transducer` 的实现满足以下约束即可：
 
-   _参数类型是 `core::StrRef` 或 `const core::StrRef&`, 返回值是类型是 `core::StrRef` 或 `const core::StrRef& ` 或 `std::string` 即可。_
+   _参数类型是 `core::StrRef` 或 `const core::StrRef&`, 返回值是类型是 `core::StrRef` 或 `const core::StrRef& ` 或 `std::string` 。_
 
 2. 整数变量 parser
 
-
+   待补充。。。
 
 ### 正则表达式
 
-正则表达式功能尚未完成
+_正则表达式功能尚未完成_
 
 ## EXTRA
 ### Newcomer Examples
