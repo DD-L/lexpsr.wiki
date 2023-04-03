@@ -144,7 +144,7 @@ psr(s2) = "abc";      // 字符串字面值 parser 简写
 
 ### 序列结构
 
-序列结构表示 `parser` 按照书写顺序执行，当序列结构中任意一 `parser` 识别失败（失配或致命错误），那么整个序列结构都将失败（失配或致命错误）。
+序列结构也叫“顺序结构”，表示 `parser` 按照书写顺序执行，当序列结构中任意一 `parser` 识别失败（失配或致命错误），那么整个序列结构都将失败（失配或致命错误）。
 
 比如：
 
@@ -442,9 +442,9 @@ decl_psr(rec_psr2) = (rec_psr2.weak(), "abc") | "xyz";
    psr(rec_psr4)      = ("c", rec_aux);                    // B
    ```
 
-### 致命条件判断
+### 致命条件
 
-`fatal_if(cond_parser, fatal_message)` 函数可以构建一个“致命条件判断” `parser` 实例。
+`fatal_if(cond_parser, fatal_message)` 函数可以构建一个“致命条件” `parser` 实例。
 
 ```cpp
 psr(p) = ("abc", fatal_if("xyz", "fatal message ....."));
@@ -558,19 +558,77 @@ psr(l3) = $curry([](Parser arg0, Parser arg1, const Parser& arg2) {
 ##### 立刻求值：`parser.apply(...)` 函数
 
 ```cpp
+psr(f1) = $curry([](const Parser& arg){
+    return "abc" | arg;
+});
+psr(f1_apply) = f1.apply("xyz");
+
+psr(abc_or_xyz) = "abc"_psr | "xyz";
 ```
+
+示例中的 `parser f1_apply` 与 `parser abc_or_xyz` 等价，都能接受的语言为： `{ "xzy", "abc" }`。
+
 
 ##### 延迟求值：`parser.with_args(...)` 函数
 
 ```cpp
+psr(f1) = $curry([](const Parser& arg){
+    return "abc" | arg;
+});
+psr(f1_with_arg) = f1.with_args("xyz");
 ```
+
+示例中的 `parser f1_with_arg` 并不会立刻应用 "xyz" 这个参数，它只是参数 "xyz" 换成起来，等到 `parser.ScanScript(...)` 的时候才会执行 `.apply("xyz")`。
+
+**_一般在书写文法的时候，`.with_args(...)` 使用的机会比较多，只有极个别的情况才会让你手动调用 `.apply(...)`。_**
+
 
 #### 科里化
 
-`lexpsr` 的函数构建过程是柯里化的，同时也可以这样使用柯里化技巧：
+> 在 lambda 演算中，科里化（Currying）是一种将一个多参数函数转换为一系列单参数函数的技术，使得每个单参数函数都可以接受一个参数并返回一个结果。这种转换可以使得函数的使用更加灵活，使得函数的组合更加方便。
+
+> 在 lambda 演算中，科里化可以通过使用柯里化函数来实现。柯里化函数是一个接受一个函数作为参数，并返回一个新的函数的函数。这个新的函数可以将原函数的多个参数转换为一系列单参数函数。例如，对于一个接受两个参数的函数`f(x,y)`，可以使用柯里化函数`curry(f)`来得到一个新的函数`g`，`g`接受一个参数`x`，并返回一个新的函数`h`，`h`接受一个参数`y`并返回`f(x,y)`的结果。这样，我们就可以通过调用`g(x)(y)`来实现调用`f(x,y)`的效果。
+
+> 科里化在函数式编程中被广泛使用，它可以使得函数的组合更加方便，也可以使得函数的复用更加容易。
+
+`lexpsr` 的函数构建过程是柯里化的。
+
+针对以下文法：
 
 ```cpp
+psr(f1) = $curry([](const Parser& arg0, const Parser& arg1, const Parser& arg2) {
+    return arg0 | (arg1, arg2[{2, 4}]);
+});
+
+psr(a) = "a";
+psr(b) = "b";
+psr(c) = "c";
+
 ```
+
+1. `apply(...)`
+
+   ```cpp
+   psr(f1_apply0) = f1.apply(a).apply(b).apply(c);
+   psr(f1_apply1) = f1.apply(a, b).apply(c);
+   psr(f1_apply2) = f1.apply(a, b, c);
+
+   psr(f1_apply_x) = f1.apply(a, b);
+   psr(f1_apply_y) = f1_apply_x.apply(c);
+   ```
+   示例中的 `f1_apply0`、`f1_apply1`、`f1_apply2` 和 `f1_apply_y` 都是等价的 `parser`。
+
+2. `with_args(...)`
+
+   ```cpp
+   psr(f1_with_arg0) = f1.with_args(a).with_args(b).with_args(c);
+   psr(f1_with_arg1) = f1.with_args(a, b).with_args(c);
+   psr(f1_with_arg2) = f1.with_args(a, b, c);
+
+   psr(f1_with_arg_x) = f1.with_args(a, b);
+   psr(f1_with_arg_y) = f1_apply_x.with_args(c);
+   ```
+   示例中的 `f1_with_arg0`、`f1_with_arg1`、`f1_with_arg2` 和 `f1_with_arg_y` 都是等价的 `parser`。
 
 ### 递归函数
 ### 整数与字符串
