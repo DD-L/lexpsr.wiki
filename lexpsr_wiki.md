@@ -676,7 +676,8 @@ decl_psr(rec_fn1) = $curry([&rec_fn1]() {  // 慎用这种捕获器，除非你�
 
 * `nop` 等价于 `epsilon`；
 * `ignore_utf8bom` 忽略 UFT8 的 `BOM` 头，见其实现；
-* `parser1.slice_as_str_psr(parser2)` 是将 `parser1` 识别成功时所吃掉的 `token` 作为一个 `string parser` 给 `parser2`。
+* `parser1.slice_as_str_psr(parser2)` 是将 `parser1` 识别成功时所吃掉的 `token` 切片作为一个 `string parser` 给 `parser2`。
+* 栈变量用关键字 `decl_psr` 进行声明并不是必须的，这要看实际应用场景，这里刚好符合 `node_name` 在被 `head` 绑定时，它自身还没有完成绑定（直到`head`识别成功后它才又被赋值），所以这里必须使用 `decl_psr`。
 
 `parser root` 能接受这样的语言样本：
 
@@ -744,9 +745,23 @@ The start and end of an xml node do not match.
 
 * `parser1.with_slice_callback(cb)` 函数的含义是 `parser1` 在识别成功后，会调用 `cb` 回调函数。 
 
-### 整数与字符串
+### 字符串与整数 parser
+
+1. 字符串变量 parser
+
+   你已经在“递归函数”章节的 XML 语言解析时，窥探过字符串变量的用法了，这里再进一步介绍下 `parser1.slice_as_int_psr(parser2, transducer)` 的细节：
+
+   `.slice_as_int_psr(parser2, transducer)` 还有可以接受第二个参数 `transducer`，它的默认值是什么都不做，只将 `parser1` 识别成功后的 `token` 切片，原原本本的传递给 `parser2`，你还可以自定义 `transducer` 的行为，比如将切片先完成 `base64` 解编码这样的任务后再传递给 `parser2`。只要 `transducer` 的实现满足以下约束即可：
+
+   _参数类型是 `core::StrRef` 或 `const core::StrRef&`, 返回值是类型是 `core::StrRef` 或 `const core::StrRef& ` 或 `std::string` 即可。_
+
+2. 整数变量 parser
+
+
+
 ### 正则表达式
 
+正则表达式功能尚未完成
 
 ## EXTRA
 ### Newcomer Examples
