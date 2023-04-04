@@ -72,7 +72,7 @@ int foo() {
 
 ```
 
-## LANGUAGE FEATURES
+## LANGUAGE FEATURES & TUTORIALS
 
 ### 写在前面
 
@@ -182,23 +182,8 @@ psr(loop1) = a[{2, 40}]; // C++23 之下可以直接书写成 psr(loop1) = a[2, 
 | `a[at_most(n)]` n 为大于等于 0 的 C++ 整数变量 |  `a[loop_cnt(0, n)]` <br/> 或 `a[{0, n}]` <br/>或 C++23 : `a[0, n]` |
 
 
-#### 循环的局限性
-
-```cpp
-psr(x) = ("a"_psr[at_most_1], "b", "c");        // 伪代码：psr x = a? b c;
-psr(y) = ("a" | epsilon, "b", "c");             // 伪代码：psr y = (a | '') b c; 
-psr(z) = ("a"_psr, "b", "c") | ("b"_psr, "c");  // 伪代码：psr z = (a b c) | (b c);
-```
-
-`parser` `x` `y` `z` 三者的是什么关系呢？
-
-1. `x` 等价于 `y`
-2. `x` 与 `y` 都不等价于 `z`;
-
-原因是：_待补充~~~~~~~~~~~~~~~~_
-
-
 ### 分支结构
+
 #### 有序分支
 
 有序分支由 `|` 连接而成：
@@ -337,18 +322,50 @@ A -> Aα | β
 
 如果 `α` 以 `A` 开头，那么这个文法就是左递归的。如果 `α` 不以 `A` 开头，那么这个文法就是右递归的。
 
-##### 最右递归
+#### 最右递归
 
 下面的 `parser rec_psr0` 示例就属于 “`最右递归`” 构型，所有的“`最右递归`”都可以转换为循环的形式：
 
 ```cpp
 decl_psr(rec_psr0) = ("abc", rec_psr0.weak()) | "xyz";
-psr(loop_psr0)     = "abc"_psr[at_least_1] | "xyz";
+psr(loop_psr0)     = ("abc"_psr[any_cnt], "xyz");
 ```
 
-`rec_psr0` 与 `loop_psr0` 是两个等价的 `parser` 实例，它们接受的语言相同。
+`rec_psr0` 与 `loop_psr0` 是两个等价的 `parser` 实例，它们接受的语言相同，都是 `{ "(abc)*xyz" }`。
 
-##### 右递归
+_`*` 就是 `（一个语言的克林）闭包`，这里 `(abc)*` 表示 `abc` 0 次或多次重复。_
+
+> 在形式语言理论中，闭包运算符 `*` 用于表示一个语言的[克林闭包](https://zh.wikipedia.org/wiki/%E5%85%8B%E8%8E%B1%E5%B0%BC%E6%98%9F%E5%8F%B7)。对于一个语言 `L`，它的克林闭包 `L*` 定义为：
+>
+> ```
+> L* = { w1 w2 ... wn | n >= 0 and wi ∈ L for all i }
+> ```
+> 
+> 也就是说，`L*` 包含了所有由 `L` 中的字符串连接而成的字符串，包括空字符串。注意，当 `n = 0` 时，连接得到的字符串是空字符串。
+> 在正则表达式中，闭包运算符 `*` 也有类似的含义。它表示一个字符或字符集可以出现零次或多次。例如，正则表达式 `a*` 可以匹配空字符串、`a`、`aa`、`aaa` 等。
+
+
+伪代码可以更直观一些：
+```
+A = aA | b;  // 最右递归
+
+等价（递归下降）的伪代码：
+fn A = () {
+   if (eat('a')) {
+        return A();   // tail rec call 
+   }
+   else {
+        return eat('b');
+   }
+}
+
+进而等价伪代码：
+
+fn A = regex(/a*b/);
+```
+
+
+#### 右递归
 
 ```cpp
 decl_psr(rec_psr1) = ("a", rec_psr1.weak(), "b") | "c";
@@ -356,7 +373,7 @@ decl_psr(rec_psr1) = ("a", rec_psr1.weak(), "b") | "c";
 
 它能接受的语言为 ： `{ "abc", "aabbc", "aaabbbc", "aaaabbbbc", ... }`。
 
-##### 左递归
+#### 左递归
 
 下面文法属于 `左递归` 构型：
 
@@ -366,7 +383,7 @@ decl_psr(rec_psr2) = (rec_psr2.weak(), "abc") | "xyz";
 
 **注意：`左递归` 会造成无限循环问题**
 
-##### 语法分析算法介绍
+#### 语法分析算法介绍
 
 > “`递归下降分析法`” 是一种自顶向下的语法分析方法，它是通过递归调用函数来实现的。在递归下降分析法中，每个非终结符都对应一个函数，该函数的主体部分就是该非终结符的产生式右部。当分析器遇到一个非终结符时，它会调用该非终结符对应的函数，然后递归地调用该函数中的其他非终结符，直到所有的非终结符都被处理完毕。
 
@@ -386,7 +403,7 @@ decl_psr(rec_psr2) = (rec_psr2.weak(), "abc") | "xyz";
 
 因此，在设计语法规则时需要尽可能避免使用`左递归`，或者进行`左递归消除`以避免出现无限循环的问题。
 
-##### 左递归消除
+#### 左递归消除
 
 左递归会导致递归下降分析法进入死循环，因此需要消除。
 
@@ -408,39 +425,127 @@ decl_psr(rec_psr2) = (rec_psr2.weak(), "abc") | "xyz";
    即
 
    ```cpp
-   decl_psr(rec_psr2) = (rec_psr2.weak(), "abc") | "xyz";
+   decl_psr(A) = (A.weak(), "abc") | "xyz";
    ```
 
-   `rec_psr2` 消除左递归后为：
+   `A` 消除左递归后为：
 
    ```cpp
-   decl_psr(rec_aux);
-   psr(rec_psr2) = ("xyz", rec_aux);
-   rec_aux       = ("abc", rec_aux.weak()) | epsilon;
+   decl_psr(rec_aux) = ("abc", rec_aux.weak()) | epsilon;  // A'
+   psr(A)            = ("xyz", rec_aux);                   // A
+   ```
+
+   可以发现它(`rec_aux`)被转换为了“最右递归”构型，也就可以进一步等价转换为循环结构：
+   ```cpp
+   psr(rec_aux) = ("abc"_psr[any_cnt], epsilon);
+   ```
+
+   消除 `epsilon`
+   ```cpp
+   psr(rec_aux) = "abc"_psr[any_cnt];
+   ```
+
+   代入 `A`, 得
+   ```cpp
+   psr(A) = ("xyz", "abc"_psr[any_cnt]);
    ```
 
 2. 间接接左递归消除
 
-   假设有一个文法：`A -> Bb | c，B -> Ad | ε`，其中 A 和  B是非终结符，b 和 c 是终结符。这个文法中存在间接左递归，因为A可以推出一个以 B 开头的产生式 Bb，而 B 又可以推出一个以 A 开头的产生式 Ad。
+   假设有一个文法：`S -> Aa | b，A -> Sc | d`，其中 S 和 A 是非终结符，a、b 和 c 是终结符。这个文法中存在间接左递归，因为 S 可以推出一个以 A 开头的产生式 Ab，而 A 又可以推出一个以 S 开头的产生式 Sc。
 
-   为了消除间接左递归，我们可以先将文法中所有间接左递归转化为直接左递归，即将 `B -> Ad` 改写成 `B -> cAd`。然后再消除直接左递归，得到如下文法：`A -> cA'，A' -> bA' | ε，B -> cA'`。
+   为了消除间接左递归，我们可以先将文法中所有间接左递归转化为直接左递归，即将 `A` 带入 `S`，改写成 `S -> Sca | da | b`。然后再消除直接左递归，得到如下文法：`S -> daS' | bS'，S' = caS' | ε`。
 
    即
 
    ```cpp
-   decl_psr(rec_psr4);
-   decl_psr(rec_psr3) = (rec_psr4.weak(), "b") | "c";     // A
-   rec_psr4           = (rec_psr3.weak(), "d") | epsilon; // B
+   decl_psr(A);
+   decl_psr(S) = (A.weak(), "a") | "b";   // S
+   A           = (S.weak(), "c") | "d";   // A
    ```
 
-   `rec_psr3` 和 `rec_psr4` 消除左递归后为：
+   `A` 和 `S` 消除左递归后为：
 
    ```cpp
-   decl_psr(rec_aux);
-   decl_psr(rec_psr3) = ("c", rec_aux);                    // A
-   rec_aux            = ("b", rec_aux.weak()) | epsilon;
-   psr(rec_psr4)      = ("c", rec_aux);                    // B
+   decl_psr(aux) = ("c"_psr, "a", aux.weak()) | epsilon;   // S'     
+   psr(S)        = ("d"_psr, "a", aux) | ("b", aux);       // S
    ```
+
+   观察到 `aux` 是一个最右递归，所以可以将其转换为循环形式：
+   ```cpp
+   psr(aux) = (("c"_psr, "a")[any_cnt], epsilon);
+   ```
+
+   消除 `epsilon`
+   ```cpp
+   psr(aux) = ("c"_psr, "a")[any_cnt]; // or "ca"_psr[any_cnt]
+   ```
+
+   待入 `S` 得：
+   ```cpp
+   psr(S) = ("d"_psr, "a", "ca"_psr[any_cnt]) | ("b", "ca"_psr[any_cnt]);  // S
+   ```
+
+#### “最右递归” 和 “左递归” 的知识总结：
+
+“最右递归” 和 “左递归” 存在对称关系，形式化表达如下：
+
+> 在形式语言理论中，闭包运算符 `*` 用于表示一个语言的[克林闭包](https://zh.wikipedia.org/wiki/%E5%85%8B%E8%8E%B1%E5%B0%BC%E6%98%9F%E5%8F%B7)。
+
+1. “直接最右递归” 和 “直接左递归” 的对称性
+
+   ```
+   A -> aA | b;   <=>   A -> (a*)b;    // 直接最右递归，它是将 “尾递归函数” 优化成 “循环迭代” 的理论基础
+   A -> Aa | b;   <=>   A -> b(a)*;    // 直接左递归
+   ```
+
+2. “间接最右递归” 和 “间接左递归” 的对称性（以 `A -> B, B -> A` 为例）
+   
+   ```
+          A -> aB | b; B -> cA | d;  // 间接最右递归
+     <=>  A -> (ac)*(ad | b);        //   其循环的等价形式
+
+          A -> Ba | b; B -> Ac | d;  // 间接左递归
+     <=>  A -> (ad | b)(ac)*;        //   其循环的等价形式
+   ```
+
+   推导如下：
+
+   * 间接最右递归
+     ```
+     A -> aB | b;
+     B -> cA | d;
+     ```
+   
+     将 `B` 代入 `A`
+     ```
+     A -> acA | ad | b;
+     ```
+
+     得到 A 的直接最右递归，则进一步，根据直接最右递归转换等式 `A -> aA | b;   <=>   A -> (a*)b;`，它等价于
+
+     ```
+     A -> (ac)*(ad | b);
+     ```
+
+   * 间接左递归
+     ```
+     A -> Ba | b;
+     B -> Ac | d;
+     ```
+   
+     将 `B` 代入 `A`，得
+     ```
+     A -> (Ac | d)a | b -> Aca | da | b;
+     ```
+
+     得到一个关于 `A` 的直接左递归，则进一步，根据直接左递归转换等式 `A -> Aa | b;  <=>   A -> b(a)*;`，它等价于
+     ```
+     A -> da(ca)* | b(ca)* -> (ad | b)(ac)*;
+     ```
+   
+   如果你有兴趣，可以自行推导下  `A -> B, B -> C, C -> A` 或者更一般的间接（左/最右）递归的形式的循环等价形式。
+
 
 ### 致命条件
 
@@ -461,6 +566,8 @@ psr(hex) = ("0x", range('0', '9')('a', 'f')('A', 'F')[{2, 2}] |  fatal_if(epsilo
 ```
 
 可以在文法层面保证引导词 “`0x`” 后面必须紧跟 `/[0-9a-fA-F]{2}/`，否则就报告致命错误。
+
+_`fatal_if(...)` 中的 `cond` 如果出现 `fatal` 的状态，则 `fatal_if(...)` 函数也是 `fatal` 的状态。_
 
 ### 逻辑否
 
@@ -747,7 +854,9 @@ The start and end of an xml node do not match.
 
 * `parser1.with_slice_callback(cb)` 函数的含义是 `parser1` 在识别成功后，会调用 `cb` 回调函数。 
 
-### 字符串变量 parser 与整数变量 parser
+### 字符串变量与整数变量
+
+字符串变量与整数变量通常都被用在函数当中。
 
 1. 字符串变量 parser
 
@@ -759,12 +868,89 @@ The start and end of an xml node do not match.
 
 2. 整数变量 parser
 
-   待补充。。。
+   比如下面伪代码：
+   ```
+   fn loop = (cnt) -> {
+        if (cnt > 0) {
+            do_something(); // eat_one_byte();
+            loop(cnt - 1);
+        }
+   }
+   ```
+   用 `lexpsr` 表达就是：
+
+   ```cpp
+   decl_psr(loop) = $curry([loop = loop.weak()](const Parser& cnt) { // or `[&loop]
+       psr(a) = any_char;
+       auto minus = [](auto v1, auto v2) { 
+           return v1 - v2; 
+       };
+       return le(cnt, 0) | (a, loop.with_args(int_op(minus, cnt, 1)));
+   });
+   ```
+
+   再如：
+
+   ```cpp
+   decl_psr(loop) = $curry([loop = loop.weak()]() { // `loop = loop.weak()` or `&loop` 
+       psr(a) = any_char;
+       psr(b) = any_char;
+
+       decl_psr(int_a);
+       psr(c) = (a.slice_as_int_psr<int>(int_a), b);  // c 是由 (a, b) 组成的序列
+       return (c, eq(int_a, 0) | loop.with_args());
+   });
+   ```
+
+   `c` 是由 `a` 和 `b` 组成的序列，`loop` 是循环 `c` 直到，`a` 对应的整数值等于 `0`。
+   
+几个重要的函数（APIs）：
+   * 6 个关系比较函数：`eq(a, b)`、`ne(a, b)`、`gt(a, b)`、`ge(a, b)`、`lt(a, b)`、`le(a, b)`
+      分别表示“等于`eq`”、“不等于`ne`”、“大于`gt`”、“大于等于`ge`”、“小于`lt`”、“小于等于`lt`”。 参数 a 和 b 的类型可以是 C++ 整型数据，也可以是 Parser。这些比较函数都是“惰性计算”的，并不立刻返回 “成功（`true`）” 和 “失配(`false`)”。
+   * `int_op(op, a, b)`，此函数接受三个参数：
+      * 第一个 `op` 是一个函数可调用物，须满足传入两个 C++  整型参数，返回一个 C++ 整型参数。
+      * 第二个和第三个参数 `a` 和 `b` 的类型可以是 C++ 整型数据，也可以是 Parser。
+   * `parser1.slice_as_int_psr<IntType>(Parser& out, _Trans&& transducer)` 函数，及不同位宽和转序 `transducer`
+      * 该函数类似于 `slice_as_int_psr`，它是将 `parser1` 识别成功时的 `token` 切片作为一个 `IntPsr` 赋给参数 `out`
+      * 模板参数 `IntType` 是 C++ 整型类型
+      * 函数的第二个参数 `transducer` 具有默认值，默认值为 `tools::ToInt<IntType>()`。
+         * 模板 `tools::ToInt` 接受两个模板参数，第一个为 `IntType`, 它必须是 C++ 整型类型；第二个参数是可选的，默认是不转字节序（主机字节序），如需转序须传入 `tools::_Net2HostOrder` 给  `tools::ToInt` 的第二个模板参数。
+         * 也可以直接将主机字节序函数：`tools::ToU64()` / `tools::ToU32()` / `tools::ToU16()` / `tools::ToU8()` / `tools::ToI64()` / `tools::ToI32()` / `tools::ToI16()` / `tools::ToI8()` 和 网络转主机字节序函数：`tools::N2HU64()` / `tools::N2HU32()` / `tools::N2HU16()` / `tools::N2HU8()` / `tools::N2HI64()` / `tools::N2HI32()` / `tools::N2HI16()` / `tools::N2HI8()` 传递给 `transducer`。
+
+
 
 ### 正则表达式
 
 _正则表达式功能尚未完成_
 
 ## EXTRA
+
+_待补充_
+
+### lexpsr 自动机的局限性
+
+```cpp
+psr(x) = ("a"_psr[at_most_1], "a", "b");        // 伪代码：psr x = a? a b;
+psr(y) = ("a" | epsilon, "a", "b");             // 伪代码：psr y = (a | '') a b; 
+psr(z) = ("a"_psr, "a", "b") | ("a"_psr, "b");  // 伪代码：psr z = (a a b) | (a b);
+```
+
+`parser` `x` `y` `z` 三者的是什么关系呢？
+
+1. `x` 等价于 `y`
+2. `x` 与 `y` 都不等价于 `z`; _这是由于自动机的构造方式决定的。_
+
+由于 `lexpsr` 自动机构造方式的缺陷，导致 `x`, `y` 不能识别 `"ab"` 这样的语言，而 `z` 则可以将语言 `"ab"` 正确识别。
+
+因为在 `x` 或 `y` 中， `a?` 或 `(a | '')` 与其后继 `parser` `ab` 存在某种形式的公共前缀 `a`，当输入语言 `"ab"` 时，其第一个字符 `'a'` 被 `a?` 或 `(a | '')` 成功消耗，`x` 或 `y` 中的 `parser` `ab` 期望下一个字符应该是 `'a'`，但却输入了 `'b'` 导致 `x` 或 `y` 失配。而 `z` 则不存在这个问题，第一个分支失配了之后，可以尝试匹配第二个分支 `ab`，可以成功识别语言 `"ab"` 。
+
+
 ### Newcomer Examples
+
+
+_待补充_
+
 ### Frequently Asked Questions
+
+
+_待补充_
