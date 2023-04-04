@@ -632,7 +632,7 @@ _**不要滥用 “`自定义 parser 函数`”，推荐只在对性能敏感的
 
 ### lambda 函数
 
-`lexpsr` 是一个支持 `[lambda calculus](https://en.wikipedia.org/wiki/Lambda_calculus)` 的语言。
+`lexpsr` 是一个支持 “[`lambda calculus`](https://en.wikipedia.org/wiki/Lambda_calculus)” 的语言。
 
 #### 函数声明
 
