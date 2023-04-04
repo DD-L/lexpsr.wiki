@@ -8,7 +8,7 @@ Welcome to the lexpsr wiki!
 
 在做语言解析工作时，它采用的是“递归下降分析法”，对词法(`lexical analysis`)和语法(`parsing`)同时进行分析，所以它被称作 `lexpsr`。需要注意的是，`lexpsr` 不局限于对上下文无关语言的语法分析。
 
-事实上，虽然它很擅长“形式语言解析领域”，但它的的能力并不局限于此，因为 `lexpsr` 是支持 “[lambda calculus](https://en.wikipedia.org/wiki/Lambda_calculus)”的元语言 —— 遵循 "`everything is parser`"原则。支持变量、函数和递归，以及复杂逻辑的编写，而且它的语言特性还在不断的演进当中。
+事实上，虽然它很擅长“形式语言解析领域”，但它的的能力并不局限于此，因为 `lexpsr` 是支持 “[`lambda calculus`](https://en.wikipedia.org/wiki/Lambda_calculus)”的元语言 —— 遵循 "`everything is parser`"原则。支持变量、函数和递归，以及复杂逻辑的编写，而且它的语言特性还在不断的演进当中。
 
 实现层面上， `lexpsr` 由两层组成：`lexpsr_core` 和 `lexpsr_shell`，后者是前者的封装和扩展。通常来说你不会直接与 `lexpsr_core` 打交道，`lexpsr_core` 仅实现了上下文无关语言的解析能力；`lexpsr` 的主要语言特性都是在 `lexpsr_shell` 层实现的。
 
