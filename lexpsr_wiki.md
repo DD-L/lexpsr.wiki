@@ -566,7 +566,7 @@ psr(p) = ("abc", fatal_if("xyz", "fatal message ....."));
 无条件致命错误可以用： `fatal_if(epsilon, "msg")` 来表达，比如：
 
 ```cpp
-psr(hex) = ("0x", range('0', '9')('a', 'f')('A', 'F')[{2, 2}] |  fatal_if(epsilon, "Illegal hexadecimal numbers"));
+psr(hex) = ("0x", range('0', '9')('a', 'f')('A', 'F')[{2, 2}]) |  fatal_if(epsilon, "Illegal hexadecimal numbers");
 ```
 
 可以在文法层面保证引导词 “`0x`” 后面必须紧跟 `/[0-9a-fA-F]{2}/`，否则就报告致命错误。
