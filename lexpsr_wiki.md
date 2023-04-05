@@ -873,7 +873,7 @@ The start and end of an xml node do not match.
 2. 整数变量 parser
 
    比如下面伪代码：
-   ```
+   ```cpp
    fn loop = (cnt) -> {
         if (cnt > 0) {
             do_something(); // eat_one_byte();
