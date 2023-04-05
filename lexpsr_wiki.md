@@ -601,7 +601,7 @@ psr(a) = ("abc", next_not("xyz"));
 ```cpp
 psr(eat_space) = $([](const ScanArgs& args) -> ScanState {
    if (args.m_offset < args.m_length && (std::isspace((uint8_t)args.m_script[args.m_offset]))) {
-       ++offset;
+       ++args.m_offset;
        return ScanState::OK;
    }
    return ScanState::Dismatch;
