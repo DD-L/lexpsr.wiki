@@ -737,7 +737,7 @@ psr(c) = "c";
    psr(f1_with_arg2) = f1.with_args(a, b, c);
 
    psr(f1_with_arg_x) = f1.with_args(a, b);
-   psr(f1_with_arg_y) = f1_apply_x.with_args(c);
+   psr(f1_with_arg_y) = f1_with_arg_x.with_args(c);
    ```
    示例中的 `f1_with_arg0`、`f1_with_arg1`、`f1_with_arg2` 和 `f1_with_arg_y` 都是等价的 `parser`。
 
