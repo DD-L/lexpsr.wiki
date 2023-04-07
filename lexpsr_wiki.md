@@ -206,7 +206,7 @@ psr(branch0) = a | b | c;
 psr(branch1) = "ab"_psr | "abc";
 ```
 
-`parser branch1` 可接受的语言为： { `"ab"` }，并能识别 `"abc"`。
+`parser branch1` 可接受的语言为： { `"ab"` }，并不能识别 `"abc"`。
 
 原因是 `parser branch1` 是有序分支，当输入 `"abc"` 时，会先尝试识别最左边的分支 `"ab"_psr`，此分支被识别成功，那么就不会继续识别下一个分支 `"abc"_psr`，`branch1` 的识别职责完成；而输入中最后一个字符 `'c'` ，则需交付给其它后继 `parser` 处理。
 
