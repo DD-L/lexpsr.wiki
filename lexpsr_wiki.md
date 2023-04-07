@@ -385,7 +385,7 @@ decl_psr(rec_psr1) = ("a", rec_psr1.weak(), "b") | "c";
 decl_psr(rec_psr2) = (rec_psr2.weak(), "abc") | "xyz";
 ```
 
-**注意：`左递归` 会造成无限循环问题**
+_**注意：`左递归` 会造成无限循环问题**_
 
 #### 语法分析算法介绍
 
