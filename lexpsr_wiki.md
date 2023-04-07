@@ -259,7 +259,7 @@ psr(branch1) = "ab"_psr | "abc";
 
    不推荐使用，因为它并够不直观：
    ```cpp
-   psr(chatset1) = negative_set("abcdefghijklmnopqrstuvwxyz")('0', '9')('a', 'b'); 
+   psr(charset1) = negative_set("abcdefghijklmnopqrstuvwxyz")('0', '9')('a', 'b'); 
    ```
    `parser charset1` 等价的正则表达式为 `/[^abcdefghijklmnopqrstuvwxyz]|[0-9a-b]/`，也等价于 `/[^c-z]/`。
 
