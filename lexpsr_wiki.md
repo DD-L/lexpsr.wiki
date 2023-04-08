@@ -553,7 +553,7 @@ _**注意：`左递归` 会造成无限循环问题**_
    如果你有兴趣，可以自行推导下  `A -> B, B -> C, C -> A` 或者更一般的间接（左/最右）递归的形式的循环等价形式。
 
 
-### 致命条件
+### 致命条件 Parser
 
 `fatal_if(cond_parser, fatal_message)` 函数可以构建一个“致命条件” `parser` 实例。
 
@@ -577,7 +577,7 @@ _`fatal_if(...)` 中的 `cond` 如果出现 `fatal` 的状态，则 `fatal_if(..
 
 ### 逻辑否
 
-`next_not(parser)` 函数是参数 `parser` 的否定，即当参数 `parser` 识别成功，`next_not(parser)` 将会失配；当参数 `parser` 失配，`next_not(parser)` 会识别成功；当参数 `parser` 识别遇到致命错误， `next_not(parser)` 也将会是致命错误。即它满足以下`三值布尔`逻辑关系：
+`next_not(parser)` 函数是参数 `parser` 的否定，即当参数 `parser` 识别成功，`next_not(parser)` 将会失配；当参数 `parser` 失配，`next_not(parser)` 会识别成功；当参数 `parser` 识别遇到致命错误， `next_not(parser)` 也将会是致命错误。即它满足以下[`三值布尔`](https://en.wikipedia.org/wiki/Three-valued_logic)逻辑关系：
 
 ```
 not True = False;
