@@ -124,12 +124,14 @@ int foo() {
 
 ### 字符串字面值 parser
 
+字符串字面值 `parser` 是通过 `C/C++` 字符串字面值来构造出的一个 `string parser`，而 `string parser` 属于终结符。
+
 ```cpp
 psr(s1) = "abc"_psr;  // 字符串字面值 parser 一般写法
 psr(s2) = "abc";      // 字符串字面值 parser 简写
 ```
 
-`parser s1` 与 `parser s2` 是等价的，都是“`终结符`”的一种，都能识别`"abc"` 这样的语言。
+`parser s1` 与 `parser s2` 是等价的，都是“`终结符`”的一种，都能识别 `"abc"` 这样的语言。
 
 大部分情况下 “字符串字面值 `parser`” 可以不用添加 `_psr` 后缀：`lexpsr` 没有歧义的能推导出该字面值是 `parser` 的情况下都可以不用添加 `_psr` 后缀。
 
