@@ -920,7 +920,7 @@ String variables and integer variables are commonly used in functions.
    Expressed in `lexpsr`:
 
    ```cpp
-      decl_psr(loop) = $curry([loop = loop.weak()](const Parser& cnt) { // or `[&loop]
+   decl_psr(loop) = $curry([loop = loop.weak()](const Parser& cnt) { // or `[&loop]
        psr(a) = any_char;
        auto minus = [](auto v1, auto v2) { 
            return v1 - v2; 
