@@ -369,8 +369,8 @@ A = aA | b;  // rightmost recursions
 
 // Equivalent (recursive descent analysis) pseudocode:
 fn A = () {
-   if (eat('a')) {
-        return A();   // tail rec call 
+   if (eat('a') && A()) {
+        return true;
    }
    else {
         return eat('b');
