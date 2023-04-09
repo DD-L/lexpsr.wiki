@@ -958,7 +958,7 @@ Several important functions (APIs):
       * The template parameter `IntType` is a C++ integer type.
       * The second parameter of the function, `transducer`, has a default value. The default value is `tools::ToInt<IntType>()`.
          * The template `tools::ToInt` accepts two template parameters. The first is `IntType`, which must be a C++ integer type. The second parameter is optional and defaults to not converting the byte order (host byte order). If you need to convert the order, you must pass in `tools::_Net2HostOrder` to the second template parameter of `tools::ToInt`.
-         * You can also directly pass host byte order functions: `tools::ToU64()` / `tools::ToU32()` / `tools::ToU16()` / `tools::ToU8()` / `tools::ToI64()` / `tools::ToI32()` / `tools::ToI16()` / `tools::ToI8()` and network-to-host byte order functions:  tools::N2HU64() / tools::N2HU32() / tools::N2HU16() / tools::N2HU8() / tools::N2HI64() / tools::N2HI32() / tools::N2HI16() / tools::N2HI8() to transducer.
+         * You can also directly pass host byte order functions: `tools::ToU64()` / `tools::ToU32()` / `tools::ToU16()` / `tools::ToU8()` / `tools::ToI64()` / `tools::ToI32()` / `tools::ToI16()` / `tools::ToI8()` and network-to-host byte order functions:  `tools::N2HU64()` / `tools::N2HU32()` / `tools::N2HU16()` / `tools::N2HU8()` / `tools::N2HI64()` / `tools::N2HI32()` / `tools::N2HI16()` / `tools::N2HI8()` to transducer.
 
 
 ### Regular Expressions
