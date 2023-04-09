@@ -279,7 +279,9 @@ This part show you how to set a recognition callback for a parser.
 
 The return value of the callable object is `bool`: `true` means success and continues to execute the next recognition callback; `false` means failure and immediately stops executing subsequent recognition callbacks and returns.
 
-For example:
+Registering the recognition callback of `parser` requires the use of the operator "`<<=`".
+
+For example,
 ```cpp
 psr(abc0) = "abc"      <<= [](const ActionArgs&) { return true; };
 decl_psr(abc1) = "abc" <<= [](const ActionArgs&) { return true; };
