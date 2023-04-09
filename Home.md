@@ -119,7 +119,7 @@ decl_psr(a) = "abc";
 
 ## Production
 
-From the perspective of `Formal Language Theory`, a `production` is the positive closure of a `parser`. In other words, " $expr = parser^+$ ".
+From the perspective of `Formal Language Theory`, a `production` is the positive closure of a `parser`. In other words,  $expr = parser^+$ .
 
 `parser` can be combined in various ways (structural combination, functional combination, etc.) to form another parser, which constitutes a production of the parser.
 
