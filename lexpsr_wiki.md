@@ -359,8 +359,8 @@ A = aA | b;  // 最右递归
 
 等价的（递归下降分析法的）伪代码：
 fn A = () {
-   if (eat('a')) {
-        return A();   // tail rec call 
+   if (eat('a') && A()) {
+        return true;
    }
    else {
         return eat('b');
