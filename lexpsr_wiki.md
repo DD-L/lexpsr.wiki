@@ -273,6 +273,8 @@ psr(branch1) = "ab"_psr | "abc";
 
 可调用物的返回值为 `bool`：`true` 表示成功，继续执行下一个识别回调；`false` 表示失败，立刻停止执行后续识别回调，并返回。
 
+注册 `parser` 的识别回调，需要用到 `<<=` 运算符，比如：
+
 ```cpp
 psr(abc0) = "abc"      <<= [](const ActionArgs&) { return true; };
 decl_psr(abc1) = "abc" <<= [](const ActionArgs&) { return true; };
