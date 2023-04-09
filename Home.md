@@ -220,7 +220,7 @@ The reason for this is that `branch1` is an ordered branch structure. When the i
 
 
 
-## Character Set
+### Character Set
 
 `Character set` is also a type of `branch`. A character set can recognize at most one 8-bit character, and its range of recognizable values is `/[\x00-\xff]/` or `epsilon`. Therefore, a `character set` is also a `terminal symbol`. Here, `epsilon` is `ε`, which represents an "empty character" (or "empty string") in formal language theory.
 
