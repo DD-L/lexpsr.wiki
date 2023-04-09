@@ -608,7 +608,7 @@ psr(eat_space) = $([](const ScanArgs& args) -> ScanState {
        ++args.m_offset;
        return ScanState::OK;
    }
-   return ScanState::Dismatch;
+   return ScanState::Mismatch;
 });
 ```
 
@@ -629,7 +629,7 @@ struct ScanArgs {
 ```cpp
 enum class ScanState { 
      OK = 0,   // 识别成功
-     Dismatch, // 失配
+     Mismatch, // 失配
      Fatal     // 致命错误
 }; 
 ```
