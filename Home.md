@@ -376,7 +376,6 @@ fn A = () {
 }
 
 // Further equivalent pseudocode:
-
 fn A = regex(/a*b/);
 ```
 
