@@ -612,7 +612,7 @@ _If the `cond` in `fatal_if(...)` is in a `fatal` state, then the `fatal_if(...)
 
 ### Logical Negation
 
-The `next_not(parser)` function is the negation of the `parser` parameter, that is, when the `parser` parameter is successfully recognized, `next_not(parser)` will fail to match; when the `parser` parameter fails to match, `next_not(parser)` will be recognized successfully; when the `parser` parameter encounters a fatal error during recognition, `next_not(parser)` will also be a fatal error. That is, it satisfies the following [`three-valued Boolean`](https://en.wikipedia.org/wiki/Three-valued_logic) logical relationship:
+The `next_not(parser)` function is the negation of the `parser` parameter, that is, when the `parser` parameter is successfully recognized, `next_not(parser)` will fail to match; when the `parser` parameter fails to match, `next_not(parser)` will be recognized successfully; when the `parser` parameter encounters a fatal error during recognition, `next_not(parser)` will also be a fatal error. That is, it satisfies the following [`Three-valued Boolean`](https://en.wikipedia.org/wiki/Three-valued_logic) logical relationship:
 
 ```
 not True = False;
