@@ -977,7 +977,7 @@ psr(y) = ("a" | epsilon, "a", "b");             // Pseudo-code: psr y = (a | '')
 psr(z) = ("a"_psr, "a", "b") | ("a"_psr, "b");  // Pseudo-code: psr z = (a a b) | (a b);
 ```
 
-What is the relationship between `parser` `x` `y` `z`?
+What is the relationship between parser `x`, `y` and `z`?
 
 1. `x` is equivalent to `y`
 2. `x` and `y` are not equivalent to `z`; _This is due to the way the automaton is constructed._
